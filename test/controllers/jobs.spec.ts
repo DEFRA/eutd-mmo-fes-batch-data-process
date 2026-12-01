@@ -203,9 +203,56 @@ describe('scheduled jobs controller', () => {
         dateTo: '2025-03-01',
         successCount: 2,
         failureCount: 0,
+        successes: [
+          { documentNumber: 'GBR-2025-CC-001', timestamp: null },
+          { documentNumber: 'GBR-2025-CC-002', timestamp: '2025-02-01T08:00:00.000Z' }
+        ],
         failures: []
       });
       expect(mockGetCatchSubmissionStats).toHaveBeenCalledWith('catchCert', '2025-01-01', '2025-03-01');
+    });
+
+    it('maps success timestamp from catchSubmission.timestamp normalised to UTC, not createdAt', async () => {
+      mockGetCatchSubmissionStats.mockResolvedValue({
+        successes: [{
+          documentNumber: 'GBR-2025-CC-001',
+          createdAt: new Date('2025-01-01T00:00:00Z'),
+          catchSubmission: { status: 'SUCCESS', timestamp: '2025-07-31T16:59:06.732+02:00' }
+        }],
+        failures: []
+      });
+
+      const result = await SUT.runCatchSubmissionStats('catchCert', '2025-01-01', '2025-03-01');
+
+      expect(result.successes).toEqual([{ documentNumber: 'GBR-2025-CC-001', timestamp: '2025-07-31T14:59:06.732Z' }]);
+    });
+
+    it.each([
+      ['missing', undefined],
+      ['empty', ''],
+      ['unparseable', 'not-a-date']
+    ])('returns a null success timestamp when catchSubmission.timestamp is %s', async (_label, timestamp) => {
+      mockGetCatchSubmissionStats.mockResolvedValue({
+        successes: [{
+          documentNumber: 'GBR-2025-CC-001',
+          createdAt: new Date('2025-02-14T10:23:00Z'),
+          catchSubmission: { status: 'SUCCESS', timestamp }
+        }],
+        failures: []
+      });
+
+      const result = await SUT.runCatchSubmissionStats('catchCert', '2025-01-01', '2025-03-01');
+
+      expect(result.successes).toEqual([{ documentNumber: 'GBR-2025-CC-001', timestamp: null }]);
+    });
+
+    it('returns empty successes when there are none', async () => {
+      mockGetCatchSubmissionStats.mockResolvedValue({ successes: [], failures: [] });
+
+      const result = await SUT.runCatchSubmissionStats('catchCert', '2025-01-01', '2025-03-01');
+
+      expect(result.successes).toEqual([]);
+      expect(result.successCount).toBe(0);
     });
 
     it('returns correct counts and mapped failures with all fields populated', async () => {
@@ -232,6 +279,7 @@ describe('scheduled jobs controller', () => {
         dateTo: '2025-03-01',
         successCount: 0,
         failureCount: 1,
+        successes: [],
         failures: [
           {
             documentNumber: 'GBR-2025-CC-ABC123',
