@@ -112,13 +112,13 @@ export const getCatchSubmissionStats = async (
       status: DocumentStatuses.Complete,
       ...dateFilter,
       'catchSubmission.status': 'SUCCESS'
-    }).select(['documentNumber', 'createdAt', 'catchSubmission']),
+    }).select(['documentNumber', 'createdAt', 'catchSubmission']).sort({ createdAt: -1 }),
     DocumentModel.find({
       __t: documentType,
       status: DocumentStatuses.Complete,
       ...dateFilter,
       'catchSubmission.status': 'FAILURE'
-    }).select(['documentNumber', 'createdAt', 'catchSubmission'])
+    }).select(['documentNumber', 'createdAt', 'catchSubmission']).sort({ createdAt: -1 })
   ]);
 
   return { successes, failures };
