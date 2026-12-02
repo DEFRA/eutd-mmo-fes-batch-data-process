@@ -1856,6 +1856,19 @@ describe('MongoMemoryServer - Wrapper to run inMemory Database', () => {
       expect((result.failures[0] as any).documentNumber).toBe('CC-FAILURE-1');
     });
 
+    it('returns successes and failures sorted by createdAt newest first', async () => {
+      await makeDoc('CC-SORT-OLD', 'SUCCESS', '2024-09-01T10:00:00.000Z').save();
+      await makeDoc('CC-SORT-NEW', 'SUCCESS', '2024-09-20T10:00:00.000Z').save();
+      await makeDoc('CC-SORT-MID', 'SUCCESS', '2024-09-10T10:00:00.000Z').save();
+      await makeDoc('CC-FSORT-OLD', 'FAILURE', '2024-09-02T10:00:00.000Z').save();
+      await makeDoc('CC-FSORT-NEW', 'FAILURE', '2024-09-22T10:00:00.000Z').save();
+
+      const result = await getCatchSubmissionStats('catchCert', '2024-09-01', '2024-09-30');
+
+      expect(result.successes.map((d: any) => d.documentNumber)).toEqual(['CC-SORT-NEW', 'CC-SORT-MID', 'CC-SORT-OLD']);
+      expect(result.failures.map((d: any) => d.documentNumber)).toEqual(['CC-FSORT-NEW', 'CC-FSORT-OLD']);
+    });
+
     it('only returns selected fields (documentNumber, createdAt, catchSubmission)', async () => {
       await makeDoc('CC-SELECT-1', 'SUCCESS', '2024-02-10T10:00:00.000Z', 'catchCert', { message: 'ok' }).save();
 
