@@ -1,6 +1,6 @@
 {
     "name": "mmo-fes-batch-data-process",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "",
     "private": true,
     "engines": {
@@ -85,7 +85,7 @@
         "joi": "^17.13.1",
         "lodash": "^4.17.21",
         "mingo": "^6.7.2",
-        "mmo-shared-reference-data": "1.3.18",
+        "mmo-shared-reference-data": "1.3.19",
         "moment": "^2.31.0",
         "mongodb": "^7.5.0",
         "mongoose": "^9.8.0",
@@ -102,6 +102,7 @@
             "^uuid$": "<rootDir>/node_modules/uuid/dist/cjs/index.js"
         },
         "testEnvironment": "node",
+        "globalSetup": "<rootDir>/test/helpers/utcTimezone.js",
         "transform": {
             "^.+\\.js$": "babel-jest",
             "^.+\\.ts?$": "ts-jest"
