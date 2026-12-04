@@ -16,6 +16,9 @@ export const connectTestMongo = async (): Promise<void> => {
   await mongoose.connect(getTestMongoUri(), {
     dbName: getTestDbName(),
     serverSelectionTimeoutMS: 2000,
+    // The mongodb driver loads `os` with a dynamic import(), which Jest's CommonJS runtime
+    // rejects; the driver then sends no client metadata and the server refuses the handshake.
+    runtimeAdapters: { os: require('os') },
   });
 };
 
