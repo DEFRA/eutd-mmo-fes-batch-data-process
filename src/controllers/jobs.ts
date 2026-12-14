@@ -31,6 +31,17 @@ export const runLandingsAndReportingJob = async (): Promise<void> => {
   logger.info('[RUN-LANDINGS-AND-REPORTING-JOB][SUCCESS]');
 }
 
+// The authoritative EU submission time is catchSubmission.timestamp (EU CATCH acknowledgement
+// IssueDateTime, received via the Boomi callback). It is never substituted with createdAt.
+const toUtcIsoTimestamp = (value?: string): string | null => {
+  if (!value) {
+    return null;
+  }
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+};
+
 export const runCatchSubmissionStats = async (documentType: string, dateFrom: string, dateTo: string): Promise<ICatchSubmissionStatsResult> => {
   const { successes, failures } = await getCatchSubmissionStats(documentType, dateFrom, dateTo);
 
@@ -40,6 +51,10 @@ export const runCatchSubmissionStats = async (documentType: string, dateFrom: st
     dateTo,
     successCount: successes.length,
     failureCount: failures.length,
+    successes: successes.map((doc: IDocumentModel) => ({
+      documentNumber: doc.documentNumber,
+      timestamp: toUtcIsoTimestamp((doc as any).catchSubmission?.timestamp)
+    })),
     failures: failures.map((doc: IDocumentModel) => ({
       documentNumber: doc.documentNumber,
       timestamp: doc.createdAt?.toISOString(),
