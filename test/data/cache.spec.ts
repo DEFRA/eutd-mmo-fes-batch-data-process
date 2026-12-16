@@ -1436,3 +1436,28 @@ describe('updateLandingReprocessData', () => {
     expect(mockWriteFileSync).toHaveBeenCalledWith(`${dir.join('/')}/src/data/../../data/reprocess-landings.csv`, 'CB1\nCB2');
   });
 });
+
+describe('updating the cache without data', () => {
+  it('keeps the existing cached data', () => {
+    const weighting = { threshold: 7, exporterWeight: 1, vesselWeight: 1, speciesWeight: 1 } as IWeighting;
+
+    SUT.updateVesselsCache(vesselData);
+    SUT.updateCache(speciesData, [], { COD: ['CODX'] } as any);
+    SUT.updateVesselsOfInterestCache([{ registrationNumber: 'K529' } as IVesselOfInterest]);
+    SUT.updateSpeciesToggleCache({ enabled: true });
+    SUT.updateWeightingCache(weighting);
+
+    SUT.updateVesselsCache(undefined);
+    SUT.updateCache(undefined, undefined, undefined);
+    SUT.updateVesselsOfInterestCache(undefined);
+    SUT.updateSpeciesToggleCache(undefined);
+    SUT.updateWeightingCache(undefined);
+
+    expect(SUT.getVesselsData()).toEqual(vesselData);
+    expect(SUT.getSpeciesData()).toEqual(speciesData);
+    expect(SUT.getSpeciesAliases('COD')).toEqual(['CODX']);
+    expect(SUT.getVesselRiskScore('K529')).toBe(1);
+    expect(SUT.getSpeciesRiskToggle()).toBe(true);
+    expect(SUT.getRiskThreshold()).toBe(7);
+  });
+});

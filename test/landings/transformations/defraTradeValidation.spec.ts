@@ -1287,6 +1287,18 @@ describe('when transforming Catch Certificate data from IDocument, ICcQuery to I
     expect(result.multiVesselSchedule).toBe(true);
   });
 
+  it('will not treat a certificate as multi vessel when products have no catches', () => {
+    const result: IDefraTradeCatchCertificate = SUT.toDefraTradeCc({
+      ...exampleCc,
+      exportData: {
+        ...exampleCc.exportData,
+        products: exampleCc.exportData.products.map(product => ({ ...product, caughtBy: undefined }))
+      }
+    }, dynamicsCatchCertificateCase, ccQueryResults);
+
+    expect(result.multiVesselSchedule).toBe(false);
+  });
+
   it('will return a IDefraTradeCatchCertificate payload for a VOID event', () => {
     const result: IDefraTradeCatchCertificate = SUT.toDefraTradeCc(exampleCc, { ...dynamicsCatchCertificateCase, caseType2: CaseTwoType.VoidByExporter }, null);
     const expected: IDefraTradeCatchCertificate = {

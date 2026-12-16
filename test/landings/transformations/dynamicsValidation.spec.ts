@@ -7889,6 +7889,10 @@ describe('toSpeciesCode', () => {
     expect(result).toBe('LBE');
   });
 
+  it('returns undefined when there is no species', () => {
+    expect(SUT.toSpeciesCode(undefined)).toBeUndefined();
+  });
+
   it('returns undefined when no trailing parentheses are present', () => {
     const result = SUT.toSpeciesCode('European lobster LBE');
     expect(result).toBeUndefined();

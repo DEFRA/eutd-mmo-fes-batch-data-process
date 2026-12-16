@@ -22,6 +22,13 @@ describe('logger', () => {
     expect(logger.fatal()).toBe(false);
   });
 
+  it('will keep the default log level outside of the test environment', () => {
+    process.env.NODE_ENV = 'production';
+
+    const logger = require('../src/logger').default;
+    expect(logger.fatal()).toBe(true);
+  });
+
   it('will log without WEBSITE_NAME', () => {
     const logger = require('../src/logger').default;
     expect(logger.fatal()).toBe(false);
