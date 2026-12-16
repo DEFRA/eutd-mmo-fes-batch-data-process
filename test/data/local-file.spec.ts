@@ -301,7 +301,7 @@ describe('When getting vessels from a local file', () => {
   });
 
   it('will return an error if getVesselsFromLocalFile throws a parse error', () => {
-      mockReadFileSync.mockImplementation(() => {
+      mockReadFileSync.mockImplementationOnce(() => {
         throw new Error("parse error")
       });
 

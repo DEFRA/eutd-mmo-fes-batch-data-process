@@ -304,4 +304,8 @@ describe('Retrieving extended data', () => {
 
         expect(result?.data[0].species).toBe('SalesNote')
     })
+
+    it('will reject an unknown extended data type', async () => {
+        await expect(Service.getExtendedValidationData('2019-07-01', 'Test', 'unknown' as any)).rejects.toThrow()
+    })
 })

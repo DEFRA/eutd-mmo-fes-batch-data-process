@@ -8013,3 +8013,73 @@ describe('reportSdToTrade', () => {
   });
 });
 
+
+describe('empty and cloned document branches', () => {
+  let mockGetCertificate: jest.SpyInstance;
+  let mockAddToReportQueue: jest.SpyInstance;
+
+  beforeEach(() => {
+    mockGetCertificate = jest.spyOn(certificatePerstence, 'getCertificateByDocumentNumberWithNumberOfFailedAttempts');
+    mockAddToReportQueue = jest.spyOn(shared, 'addToReportQueue').mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('reportCcSubmitted does nothing when there is no validation data', async () => {
+    await SUT.reportCcSubmitted([]);
+
+    expect(mockGetCertificate).not.toHaveBeenCalled();
+  });
+
+  it('resendCcToTrade does nothing when there is no validation data', async () => {
+    await SUT.resendCcToTrade([]);
+
+    expect(mockGetCertificate).not.toHaveBeenCalled();
+  });
+
+  it('resendPsToTradeDynamics does nothing when there is no validation data', async () => {
+    await SUT.resendPsToTradeDynamics([]);
+
+    expect(mockGetCertificate).not.toHaveBeenCalled();
+  });
+
+  it('sendPSToTradeDynamics does nothing when there is no validation data', async () => {
+    await SUT.sendPSToTradeDynamics([]);
+
+    expect(mockGetCertificate).not.toHaveBeenCalled();
+  });
+
+  it('resendCcToTrade keeps the clone details of a cloned catch certificate', async () => {
+    const validationData = [{
+      documentNumber: 'X-CC-1',
+      species: 'LBE',
+      extended: { state: 'FRE', presentation: 'SLC', commodityCode: '1234', commodityCodeDescription: 'description' }
+    }] as unknown as shared.ICcQueryResult[];
+    const clonedCase = { clonedFrom: 'X-CC-0', landingsCloned: true, parentDocumentVoid: false };
+
+    mockGetCertificate.mockResolvedValue({ documentNumber: 'X-CC-1', exportData: { exporterDetails: {} } });
+    jest.spyOn(species, 'commoditySearch').mockReturnValue([]);
+    jest.spyOn(dynamicsValidation, 'toDynamicsCcCase').mockReturnValue(clonedCase as any);
+    const mockReportCcToTrade = jest.spyOn(report, 'reportCcToTrade').mockResolvedValue(undefined);
+
+    await SUT.resendCcToTrade(validationData);
+
+    expect(mockReportCcToTrade).toHaveBeenCalledWith(
+      expect.anything(),
+      shared.MessageLabel.CATCH_CERTIFICATE_SUBMITTED,
+      { clonedFrom: 'X-CC-0', landingsCloned: true, parentDocumentVoid: false },
+      validationData
+    );
+  });
+
+  it('reportPs keeps the clone details of a cloned processing statement', async () => {
+    jest.spyOn(dynamicsValidation, 'toDynamicsPs').mockReturnValue({ clonedFrom: 'PS-0', parentDocumentVoid: false } as any);
+
+    const psCase = await SUT.reportPs(null, { documentNumber: 'PS-1' } as IDocument, 'correlation-id', shared.MessageLabel.PROCESSING_STATEMENT_SUBMITTED);
+
+    expect(psCase).toEqual({ clonedFrom: 'PS-0', parentDocumentVoid: false });
+    expect(mockAddToReportQueue).toHaveBeenCalled();
+  });
+});

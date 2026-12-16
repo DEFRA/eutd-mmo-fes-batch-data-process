@@ -138,6 +138,23 @@ describe('scheduled jobs handler', () => {
         expect(mockTrackEvent).toHaveBeenCalledWith({name: '[SCHEDULED-JOBS][LANDINGS-AND-REPORTING][ERROR]', properties: {error: 'an error'}});
       });
 
+      it('will log the error without tracking an event if app insights is not set up', async () => {
+        const appInsights = require('applicationinsights');
+        const defaultClient = appInsights.defaultClient;
+        appInsights.defaultClient = undefined;
+        mockRunLandingsAndReporting.mockRejectedValue('an error');
+
+        try {
+          await server.inject({ method: 'POST', url: '/v1/jobs/landings' });
+          await new Promise(setImmediate);
+        } finally {
+          appInsights.defaultClient = defaultClient;
+        }
+
+        expect(mockLoggerError).toHaveBeenCalledWith('[SCHEDULED-JOBS][LANDINGS-AND-REPORTING][ERROR][an error]');
+        expect(mockTrackEvent).not.toHaveBeenCalled();
+      });
+
       it('will not track an event in app insights if an error is not thrown', async () => {
         mockRunLandingsAndReporting.mockResolvedValue(null);
 
